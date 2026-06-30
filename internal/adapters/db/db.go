@@ -74,6 +74,14 @@ func (a Adapter) Save(order *domain.Order) error {
 		Status:     order.Status,
 		OrderItems: orderItems,
 	}
+
+	// if order.ID is set, perform update; otherwise create
+	if order.ID != 0 {
+		orderModel.ID = uint(order.ID)
+		res := a.db.Session(&gorm.Session{FullSaveAssociations: true}).Save(&orderModel)
+		return res.Error
+	}
+
 	res := a.db.Create(&orderModel)
 	if res.Error == nil {
 		order.ID = int64(orderModel.ID)

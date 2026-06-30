@@ -48,6 +48,39 @@ O projeto utiliza **arquitetura hexagonal** (ports & adapters):
 │       ├── api_port.go         # Interface do serviço
 │       └── db_port.go          # Interface do banco
 ├── microservices-proto/        # Definições protobuf
+
+## Protobuf generation
+
+To generate the Go stubs for the `payment` proto, run the script included in the `microservices-proto` folder.
+
+On Unix / Git Bash:
+
+```bash
+cd microservices-proto
+./run_proto.sh
+```
+
+On Windows PowerShell:
+
+```powershell
+cd microservices-proto
+.\run_proto.ps1
+```
+
+Alternatively you can call `protoc` directly:
+
+```bash
+protoc --proto_path=./microservices-proto --go_out=./microservices-proto/golang --go-grpc_out=./microservices-proto/golang microservices-proto/payment/payment.proto
+```
+
+After generating the stubs, in the `microservices` module run:
+
+```bash
+cd microservices
+go mod tidy
+go build ./...
+```
+
 │   └── order/
 │       └── order.proto
 ├── go.mod                      # Dependências do projeto
