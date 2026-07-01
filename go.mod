@@ -19,7 +19,12 @@ require (
 )
 
 require github.com/ruandg/microservices-proto/golang/payment v0.0.0-00010101000000-000000000000
+require github.com/ruandg/microservices-proto/golang/shipping v0.0.0-00010101000000-000000000000
 
-require google.golang.org/genproto/googleapis/rpc v0.0.0-20260610212136-7ab31c22f7ad // indirect
+require (
+	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.3 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260610212136-7ab31c22f7ad // indirect
+)
 
 replace github.com/ruandg/microservices-proto/golang/payment => ../microservices-proto/golang/payment
+replace github.com/ruandg/microservices-proto/golang/shipping => ../microservices-proto/golang/shipping

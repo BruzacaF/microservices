@@ -1,10 +1,8 @@
-package pb
+package order
 
 import (
 	"context"
 	"google.golang.org/grpc"
-
-	"github.com/bruza/microservices/order/internal/application/core/domain"
 )
 
 // OrderServer is the server API for Order service.
@@ -22,43 +20,7 @@ func (UnimplementedOrderServer) Create(context.Context, *CreateOrderRequest) (*C
 
 func (UnimplementedOrderServer) mustEmbedUnimplementedOrderServer() {}
 
-type CreateOrderRequest struct {
-	CostumerId int32
-	OrderItems []*OrderItem
-	TotalPrice float32
-}
 
-type OrderItem struct {
-	ProductCode string
-	UnitPrice   float32
-	Quantity    int32
-}
-
-type CreateOrderResponse struct {
-	OrderId int32
-}
-
-func NewOrderItemFromDomain(oi domain.OrderItem) *OrderItem {
-	return &OrderItem{
-		ProductCode: oi.ProductCode,
-		UnitPrice:   oi.UnitPrice,
-		Quantity:    oi.Quantity,
-	}
-}
-
-func NewCreateOrderRequest(customerId int32, items []*OrderItem, totalPrice float32) *CreateOrderRequest {
-	return &CreateOrderRequest{
-		CostumerId: customerId,
-		OrderItems: items,
-		TotalPrice: totalPrice,
-	}
-}
-
-func NewCreateOrderResponse(orderId int32) *CreateOrderResponse {
-	return &CreateOrderResponse{
-		OrderId: orderId,
-	}
-}
 
 // RegisterOrderServer registers the Order service with the given gRPC server.
 func RegisterOrderServer(s grpc.ServiceRegistrar, srv OrderServer) {

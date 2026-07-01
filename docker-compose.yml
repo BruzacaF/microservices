@@ -18,12 +18,39 @@ services:
       dockerfile: microservices/Dockerfile
     container_name: order-service
     environment:
-      DATA_SOURCE_URL: root:minhasenha@tcp(mysql:3306)/order
+      DATA_SOURCE_URL: root:minhasenha@tcp(mysql:3306)/order?parseTime=true
       APPLICATION_PORT: 3000
       ENV: development
       PAYMENT_SERVICE_URL: payment-service:50051
+      SHIPPING_SERVICE_URL: shipping-service:50052
     ports:
       - "3000:3000"
     depends_on:
       mysql:
         condition: service_healthy
+      payment-service:
+        condition: service_started
+      shipping-service:
+        condition: service_started
+
+  payment-service:
+    build:
+      context: ..
+      dockerfile: microservices/Dockerfile
+    container_name: payment-service
+    command: ["./payment"]
+    environment:
+      PAYMENT_SERVICE_PORT: 50051
+    ports:
+      - "3001:50051"
+
+  shipping-service:
+    build:
+      context: ..
+      dockerfile: microservices/Dockerfile
+    container_name: shipping-service
+    command: ["./shipping"]
+    environment:
+      SHIPPING_SERVICE_PORT: 50052
+    ports:
+      - "3002:50052"

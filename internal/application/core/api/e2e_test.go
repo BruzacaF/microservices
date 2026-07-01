@@ -56,11 +56,15 @@ func TestE2E_WithMySQLContainer(t *testing.T) {
         t.Fatalf("failed open gorm: %v", err)
     }
     // AutoMigrate will create tables
-    if err := gdb.AutoMigrate(&dbpkg.Order{}, &dbpkg.OrderItem{}); err != nil {
+    if err := gdb.AutoMigrate(&dbpkg.Order{}, &dbpkg.OrderItem{}, &dbpkg.Stock{}); err != nil {
         t.Fatalf("migrate: %v", err)
     }
     gdb.Exec("DELETE FROM order_items")
     gdb.Exec("DELETE FROM orders")
+    gdb.Exec("DELETE FROM stocks")
+
+    // Seed "p1"
+    gdb.Create(&dbpkg.Stock{ProductCode: "p1", Quantity: 100})
 
     // start payment server
     lis, err := net.Listen("tcp", "127.0.0.1:0")
@@ -77,7 +81,7 @@ func TestE2E_WithMySQLContainer(t *testing.T) {
     payAdapter, err := paypkg.NewAdapter(lis.Addr().String())
     if err != nil { t.Fatalf("payment adapter: %v", err) }
 
-    app := NewApplication(dbAdapter, payAdapter)
+    app := NewApplication(dbAdapter, payAdapter, fakeShippingE2E{})
 
     // scenario: payment >1000 -> InvalidArgument and order canceled
     items := []domain.OrderItem{{ProductCode: "p1", UnitPrice: 2000.0, Quantity: 1}}
@@ -98,3 +102,10 @@ func TestE2E_WithMySQLContainer(t *testing.T) {
     if err != nil { t.Fatalf("unexpected: %v", err) }
     if res.Status != "Paid" { t.Fatalf("expected Paid, got %s", res.Status) }
 }
+
+type fakeShippingE2E struct{}
+
+func (f fakeShippingE2E) CalculateShipping(order *domain.Order) (int32, error) {
+	return 3, nil
+}
+

@@ -50,6 +50,19 @@ func (f *fakeDBInt) Save(order *domain.Order) error {
     return nil
 }
 
+func (f *fakeDBInt) CheckStock(productCode string) (bool, error) {
+    if productCode == "p1" {
+        return true, nil
+    }
+    return false, nil
+}
+
+type fakeShippingInt struct{}
+
+func (f fakeShippingInt) CalculateShipping(order *domain.Order) (int32, error) {
+    return 3, nil
+}
+
 func (f *fakeDBInt) GetStored(id int64) (domain.Order, bool) {
     o, ok := f.store[id]
     return o, ok
@@ -71,7 +84,7 @@ func TestIntegration_PaymentServer_InvalidArgumentAndCanceled(t *testing.T) {
     if err != nil { t.Fatalf("failed to create payment adapter: %v", err) }
 
     db := newFakeDBInt()
-    app := NewApplication(db, payAdapter)
+    app := NewApplication(db, payAdapter, fakeShippingInt{})
 
     items := []domain.OrderItem{{ProductCode: "p1", UnitPrice: 2000.0, Quantity: 1}}
     order := domain.NewOrder(1, items)
@@ -104,7 +117,7 @@ func TestIntegration_TotalItemsValidation_PreventPaymentCall(t *testing.T) {
     if err != nil { t.Fatalf("failed to create payment adapter: %v", err) }
 
     db := newFakeDBInt()
-    app := NewApplication(db, payAdapter)
+    app := NewApplication(db, payAdapter, fakeShippingInt{})
 
     items := []domain.OrderItem{{ProductCode: "p1", UnitPrice: 1.0, Quantity: 51}}
     order := domain.NewOrder(1, items)
@@ -131,7 +144,7 @@ func TestIntegration_PaymentSuccess_Paid(t *testing.T) {
     if err != nil { t.Fatalf("failed to create payment adapter: %v", err) }
 
     db := newFakeDBInt()
-    app := NewApplication(db, payAdapter)
+    app := NewApplication(db, payAdapter, fakeShippingInt{})
 
     items := []domain.OrderItem{{ProductCode: "p1", UnitPrice: 10.0, Quantity: 1}}
     order := domain.NewOrder(1, items)

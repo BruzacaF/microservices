@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"log"
 
 	"github.com/bruza/microservices/order/internal/application/core/domain"
 	"github.com/bruza/microservices/order/internal/ports"
@@ -10,14 +11,16 @@ import (
 )
 
 type Application struct {
-	db      ports.DBPort
-	payment ports.PaymentPort
+	db       ports.DBPort
+	payment  ports.PaymentPort
+	shipping ports.ShippingPort
 }
 
-func NewApplication(db ports.DBPort, payment ports.PaymentPort) *Application {
+func NewApplication(db ports.DBPort, payment ports.PaymentPort, shipping ports.ShippingPort) *Application {
 	return &Application{
-		db:      db,
-		payment: payment,
+		db:       db,
+		payment:  payment,
+		shipping: shipping,
 	}
 }
 
@@ -29,6 +32,17 @@ func (a Application) PlaceOrder(order domain.Order) (domain.Order, error) {
 	}
 	if totalItems > 50 {
 		return domain.Order{}, status.Errorf(codes.InvalidArgument, "total item quantity exceeds limit of 50: %d", totalItems)
+	}
+
+	// validate if items exist in stock
+	for _, oi := range order.OrderItems {
+		exists, stockErr := a.db.CheckStock(oi.ProductCode)
+		if stockErr != nil {
+			return domain.Order{}, status.Errorf(codes.Internal, "failed to check stock: %v", stockErr)
+		}
+		if !exists {
+			return domain.Order{}, status.Errorf(codes.NotFound, "product not found in stock: %s", oi.ProductCode)
+		}
 	}
 
 	// initial save (Pending)
@@ -58,5 +72,15 @@ func (a Application) PlaceOrder(order domain.Order) (domain.Order, error) {
 	if saveErr := a.db.Save(&order); saveErr != nil {
 		return domain.Order{}, fmt.Errorf("payment succeeded but failed to update order status: %v", saveErr)
 	}
+
+	// calculate shipping
+	deliveryDays, shippingErr := a.shipping.CalculateShipping(&order)
+	if shippingErr != nil {
+		log.Printf("[order] warning: failed to calculate shipping for order %d: %v", order.ID, shippingErr)
+	} else {
+		log.Printf("[order] shipping calculated successfully for order %d: %d days delivery", order.ID, deliveryDays)
+	}
+
 	return order, nil
 }
+
